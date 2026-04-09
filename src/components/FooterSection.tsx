@@ -6,12 +6,12 @@ const FooterSection = () => (
       <div className="flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-2">
           <Leaf className="w-5 h-5 text-primary" />
-          <span className="font-display font-bold text-foreground">UrbanGreen</span>
+          <span className="font-display font-bold text-foreground">HeatX</span>
         </div>
         <p className="text-sm text-muted-foreground font-body">
-          Building cooler, greener cities through data-driven solutions.
+          Analyzing urban heat & vegetation for smarter Indian cities.
         </p>
-        <p className="text-xs text-muted-foreground font-body">© 2026 UrbanGreen</p>
+        <p className="text-xs text-muted-foreground font-body">© 2026 HeatX</p>
       </div>
     </div>
   </footer>

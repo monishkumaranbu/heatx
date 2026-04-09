@@ -16,7 +16,7 @@ const Navbar = () => {
       <div className="container mx-auto px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Leaf className="w-6 h-6 text-primary" />
-          <span className="font-display font-bold text-lg text-foreground">UrbanGreen</span>
+          <span className="font-display font-bold text-lg text-foreground">HeatX</span>
         </div>
         <div className="hidden md:flex items-center gap-8">
           {["Heat Map", "Solutions", "Data", "About"].map((item) => (

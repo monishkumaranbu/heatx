@@ -6,6 +6,7 @@ import VegetationSection from "@/components/VegetationSection";
 import ComparisonSection from "@/components/ComparisonSection";
 import FooterSection from "@/components/FooterSection";
 import CitySelector from "@/components/CitySelector";
+import SatelliteMapSection from "@/components/SatelliteMapSection";
 import { useCityData } from "@/hooks/useCityData";
 
 const Index = () => {
@@ -19,6 +20,7 @@ const Index = () => {
         <CitySelector selected={selectedCity} onSelect={setSelectedCity} cities={cities} />
       </div>
       <StatsSection stats={data.stats} />
+      <SatelliteMapSection cityKey={selectedCity} cityName={data.name} />
       <HeatMapSection heatMap={data.heatMap} cityName={data.name} />
       <VegetationSection vegetation={data.vegetation} cityName={data.name} />
       <ComparisonSection comparison={data.comparison} cityName={data.name} />

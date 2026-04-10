@@ -9,9 +9,11 @@ interface HeatZone {
   lat: number;
   lng: number;
   temp: number;
-  radius: number;
+  spread: number; // controls blob size
   type: "heat" | "vegetation";
   ndvi?: number;
+  // Irregular polygon offsets (relative to center, in ~degrees * 1000)
+  shape: [number, number][];
 }
 
 interface SatelliteMetadata {
@@ -28,25 +30,43 @@ interface SatelliteMetadata {
   bounds: { ul: [number, number]; ur: [number, number]; ll: [number, number]; lr: [number, number] };
 }
 
-interface SatelliteMapSectionProps {
-  cityKey: CityKey;
-  cityName: string;
+// Generate an irregular blob shape with n vertices
+function generateBlob(n: number, spread: number, seed: number): [number, number][] {
+  const points: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const angle = (2 * Math.PI * i) / n;
+    // Pseudo-random variation using seed
+    const r = spread * (0.6 + 0.4 * Math.abs(Math.sin(seed * 13.37 + i * 7.19 + angle * 3.14)));
+    const jitterAngle = angle + (Math.sin(seed * 5.5 + i * 2.3) * 0.3);
+    points.push([
+      r * Math.cos(jitterAngle),
+      r * Math.sin(jitterAngle),
+    ]);
+  }
+  return points;
+}
+
+function makeZone(name: string, lat: number, lng: number, temp: number, spread: number, type: "heat" | "vegetation", ndvi?: number, seed?: number): HeatZone {
+  return { name, lat, lng, temp, spread, type, ndvi, shape: generateBlob(12, spread, seed ?? lat * 100 + lng) };
 }
 
 const cityMapConfig: Record<CityKey, { center: [number, number]; zoom: number; zones: HeatZone[]; satellite: SatelliteMetadata }> = {
   chennai: {
-    center: [13.08, 80.27],
-    zoom: 12,
+    center: [13.06, 80.25],
+    zoom: 13,
     zones: [
-      { name: "T. Nagar", lat: 13.0418, lng: 80.2341, temp: 46, radius: 800, type: "heat" },
-      { name: "Anna Nagar", lat: 13.085, lng: 80.2101, temp: 44, radius: 900, type: "heat" },
-      { name: "Mylapore", lat: 13.0368, lng: 80.2676, temp: 45, radius: 700, type: "heat" },
-      { name: "OMR Corridor", lat: 12.9516, lng: 80.2388, temp: 41, radius: 1200, type: "heat" },
-      { name: "Guindy Industrial", lat: 13.0067, lng: 80.2206, temp: 43, radius: 600, type: "heat" },
-      { name: "Adyar Estuary", lat: 13.0012, lng: 80.2571, temp: 34, radius: 1000, type: "vegetation", ndvi: 0.72 },
-      { name: "IIT Madras Campus", lat: 12.9916, lng: 80.2336, temp: 35, radius: 800, type: "vegetation", ndvi: 0.68 },
-      { name: "Theosophical Society", lat: 13.0146, lng: 80.2669, temp: 33, radius: 600, type: "vegetation", ndvi: 0.78 },
-      { name: "Guindy National Park", lat: 13.0044, lng: 80.238, temp: 34, radius: 700, type: "vegetation", ndvi: 0.75 },
+      makeZone("T. Nagar", 13.0418, 80.2341, 46, 0.012, "heat"),
+      makeZone("Anna Nagar", 13.085, 80.2101, 44, 0.015, "heat"),
+      makeZone("Mylapore", 13.0368, 80.2676, 45, 0.010, "heat"),
+      makeZone("OMR Corridor", 12.9516, 80.2388, 41, 0.020, "heat"),
+      makeZone("Guindy Industrial", 13.0067, 80.2206, 43, 0.009, "heat"),
+      makeZone("Perambur", 13.1125, 80.2330, 44, 0.011, "heat"),
+      makeZone("Kodambakkam", 13.0524, 80.2240, 43, 0.008, "heat"),
+      makeZone("Tondiarpet", 13.1280, 80.2840, 42, 0.013, "heat"),
+      makeZone("Adyar Estuary", 13.0012, 80.2571, 34, 0.014, "vegetation", 0.72),
+      makeZone("IIT Madras", 12.9916, 80.2336, 35, 0.010, "vegetation", 0.68),
+      makeZone("Theosophical Society", 13.0146, 80.2669, 33, 0.008, "vegetation", 0.78),
+      makeZone("Guindy NP", 13.0044, 80.238, 34, 0.009, "vegetation", 0.75),
     ],
     satellite: {
       sceneId: "LC08_L2SP_142051_20240312",
@@ -59,27 +79,24 @@ const cityMapConfig: Record<CityKey, { center: [number, number]; zoom: number; z
       thermalConstants: { k1: 774.8853, k2: 1321.0789 },
       tempMultiplier: 0.00341802,
       tempAdder: 149.0,
-      bounds: {
-        ul: [14.056, 79.287],
-        ur: [14.062, 81.396],
-        ll: [11.952, 79.301],
-        lr: [11.957, 81.392],
-      },
+      bounds: { ul: [14.056, 79.287], ur: [14.062, 81.396], ll: [11.952, 79.301], lr: [11.957, 81.392] },
     },
   },
   bangalore: {
     center: [12.9716, 77.5946],
     zoom: 12,
     zones: [
-      { name: "Whitefield / ITPL", lat: 12.9698, lng: 77.7500, temp: 42, radius: 1000, type: "heat" },
-      { name: "Majestic", lat: 12.9767, lng: 77.5713, temp: 40, radius: 700, type: "heat" },
-      { name: "KR Market", lat: 12.963, lng: 77.578, temp: 39, radius: 600, type: "heat" },
-      { name: "Electronic City", lat: 12.845, lng: 77.663, temp: 41, radius: 1100, type: "heat" },
-      { name: "Peenya Industrial", lat: 13.032, lng: 77.519, temp: 40, radius: 800, type: "heat" },
-      { name: "Cubbon Park", lat: 12.9763, lng: 77.5929, temp: 30, radius: 800, type: "vegetation", ndvi: 0.82 },
-      { name: "Lalbagh", lat: 12.9507, lng: 77.5848, temp: 31, radius: 700, type: "vegetation", ndvi: 0.80 },
-      { name: "Bannerghatta NP", lat: 12.8002, lng: 77.577, temp: 29, radius: 1500, type: "vegetation", ndvi: 0.85 },
-      { name: "Hesaraghatta Lake", lat: 13.1355, lng: 77.487, temp: 31, radius: 900, type: "vegetation", ndvi: 0.65 },
+      makeZone("Whitefield / ITPL", 12.9698, 77.7500, 42, 0.018, "heat"),
+      makeZone("Majestic", 12.9767, 77.5713, 40, 0.011, "heat"),
+      makeZone("KR Market", 12.963, 77.578, 39, 0.009, "heat"),
+      makeZone("Electronic City", 12.845, 77.663, 41, 0.020, "heat"),
+      makeZone("Peenya Industrial", 13.032, 77.519, 40, 0.014, "heat"),
+      makeZone("Hebbal", 13.035, 77.592, 39, 0.012, "heat"),
+      makeZone("Yeshwanthpur", 13.022, 77.544, 40, 0.010, "heat"),
+      makeZone("Cubbon Park", 12.9763, 77.5929, 30, 0.012, "vegetation", 0.82),
+      makeZone("Lalbagh", 12.9507, 77.5848, 31, 0.010, "vegetation", 0.80),
+      makeZone("Bannerghatta NP", 12.8002, 77.577, 29, 0.025, "vegetation", 0.85),
+      makeZone("Hesaraghatta Lake", 13.1355, 77.487, 31, 0.014, "vegetation", 0.65),
     ],
     satellite: {
       sceneId: "LC08_L2SP_144051_20240310",
@@ -92,27 +109,25 @@ const cityMapConfig: Record<CityKey, { center: [number, number]; zoom: number; z
       thermalConstants: { k1: 774.8853, k2: 1321.0789 },
       tempMultiplier: 0.00341802,
       tempAdder: 149.0,
-      bounds: {
-        ul: [14.10, 76.80],
-        ur: [14.10, 78.90],
-        ll: [12.00, 76.82],
-        lr: [12.00, 78.88],
-      },
+      bounds: { ul: [14.10, 76.80], ur: [14.10, 78.90], ll: [12.00, 76.82], lr: [12.00, 78.88] },
     },
   },
   delhi: {
     center: [28.6139, 77.209],
     zoom: 12,
     zones: [
-      { name: "Connaught Place", lat: 28.6315, lng: 77.2167, temp: 49, radius: 700, type: "heat" },
-      { name: "Karol Bagh", lat: 28.6514, lng: 77.1907, temp: 47, radius: 800, type: "heat" },
-      { name: "Chandni Chowk", lat: 28.6506, lng: 77.2302, temp: 48, radius: 600, type: "heat" },
-      { name: "Dwarka", lat: 28.5921, lng: 77.0462, temp: 43, radius: 1200, type: "heat" },
-      { name: "Anand Vihar", lat: 28.6469, lng: 77.3164, temp: 46, radius: 700, type: "heat" },
-      { name: "Delhi Ridge", lat: 28.6886, lng: 77.174, temp: 36, radius: 1500, type: "vegetation", ndvi: 0.70 },
-      { name: "Lodhi Garden", lat: 28.5931, lng: 77.2197, temp: 37, radius: 600, type: "vegetation", ndvi: 0.74 },
-      { name: "Yamuna Biodiversity Park", lat: 28.7278, lng: 77.2175, temp: 38, radius: 1000, type: "vegetation", ndvi: 0.62 },
-      { name: "Sanjay Van", lat: 28.5339, lng: 77.1825, temp: 37, radius: 800, type: "vegetation", ndvi: 0.72 },
+      makeZone("Connaught Place", 28.6315, 77.2167, 49, 0.012, "heat"),
+      makeZone("Karol Bagh", 28.6514, 77.1907, 47, 0.014, "heat"),
+      makeZone("Chandni Chowk", 28.6506, 77.2302, 48, 0.010, "heat"),
+      makeZone("Dwarka", 28.5921, 77.0462, 43, 0.022, "heat"),
+      makeZone("Anand Vihar", 28.6469, 77.3164, 46, 0.011, "heat"),
+      makeZone("Saket", 28.5244, 77.2090, 44, 0.013, "heat"),
+      makeZone("Rohini", 28.7320, 77.1140, 45, 0.016, "heat"),
+      makeZone("Lajpat Nagar", 28.5700, 77.2400, 44, 0.009, "heat"),
+      makeZone("Delhi Ridge", 28.6886, 77.174, 36, 0.020, "vegetation", 0.70),
+      makeZone("Lodhi Garden", 28.5931, 77.2197, 37, 0.008, "vegetation", 0.74),
+      makeZone("Yamuna Biodiversity", 28.7278, 77.2175, 38, 0.015, "vegetation", 0.62),
+      makeZone("Sanjay Van", 28.5339, 77.1825, 37, 0.012, "vegetation", 0.72),
     ],
     satellite: {
       sceneId: "LC08_L2SP_146040_20240315",
@@ -125,22 +140,24 @@ const cityMapConfig: Record<CityKey, { center: [number, number]; zoom: number; z
       thermalConstants: { k1: 774.8853, k2: 1321.0789 },
       tempMultiplier: 0.00341802,
       tempAdder: 149.0,
-      bounds: {
-        ul: [29.60, 76.20],
-        ur: [29.60, 78.30],
-        ll: [27.50, 76.22],
-        lr: [27.50, 78.28],
-      },
+      bounds: { ul: [29.60, 76.20], ur: [29.60, 78.30], ll: [27.50, 76.22], lr: [27.50, 78.28] },
     },
   },
 };
 
-function getTempColor(temp: number): string {
-  if (temp >= 45) return "#dc2626";
-  if (temp >= 42) return "#ef4444";
-  if (temp >= 39) return "#f97316";
-  if (temp >= 36) return "#f59e0b";
-  return "#22c55e";
+function getHeatColor(temp: number): string {
+  if (temp >= 47) return "#dc2626";
+  if (temp >= 44) return "#ef4444";
+  if (temp >= 41) return "#f87171";
+  if (temp >= 38) return "#fca5a5";
+  return "#fecaca";
+}
+
+function getHeatOpacity(temp: number): number {
+  if (temp >= 47) return 0.6;
+  if (temp >= 44) return 0.5;
+  if (temp >= 41) return 0.4;
+  return 0.3;
 }
 
 function getVegColor(ndvi: number): string {
@@ -150,7 +167,7 @@ function getVegColor(ndvi: number): string {
   return "#86efac";
 }
 
-const SatelliteMapSection = ({ cityKey, cityName }: SatelliteMapSectionProps) => {
+const SatelliteMapSection = ({ cityKey, cityName }: { cityKey: CityKey; cityName: string }) => {
   const { ref, inView } = useInView(0.1);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
@@ -174,44 +191,45 @@ const SatelliteMapSection = ({ cityKey, cityName }: SatelliteMapSectionProps) =>
 
     L.control.zoom({ position: "topright" }).addTo(map);
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    // Light map tile like the reference image
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
       attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
       maxZoom: 18,
     }).addTo(map);
 
     // Draw Landsat scene footprint
     const { bounds } = config.satellite;
-    const footprint = L.polygon(
+    L.polygon(
       [bounds.ul, bounds.ur, bounds.lr, bounds.ll],
-      {
-        color: "hsl(47, 100%, 50%)",
-        weight: 1.5,
-        fillOpacity: 0.05,
-        dashArray: "8 4",
-      }
-    ).addTo(map);
-    footprint.bindTooltip(`Landsat 8 Scene: ${config.satellite.sceneId}`, { sticky: true });
+      { color: "#d97706", weight: 1.5, fillOpacity: 0.02, dashArray: "8 4" }
+    ).addTo(map).bindTooltip(`Landsat 8: ${config.satellite.sceneId}`, { sticky: true });
 
-    // Draw heat & vegetation zones
+    // Draw irregular heat/vegetation blob polygons
     config.zones.forEach((zone) => {
       if (activeLayer !== "both" && zone.type !== activeLayer) return;
 
-      const color = zone.type === "heat" ? getTempColor(zone.temp) : getVegColor(zone.ndvi ?? 0.5);
-      const fillOpacity = zone.type === "heat" ? 0.35 : 0.3;
+      const latlngs: L.LatLngExpression[] = zone.shape.map(([dy, dx]) => [
+        zone.lat + dy,
+        zone.lng + dx,
+      ]);
 
-      const circle = L.circle([zone.lat, zone.lng], {
-        radius: zone.radius,
-        color,
+      const color = zone.type === "heat" ? getHeatColor(zone.temp) : getVegColor(zone.ndvi ?? 0.5);
+      const fillOpacity = zone.type === "heat" ? getHeatOpacity(zone.temp) : 0.35;
+
+      const polygon = L.polygon(latlngs, {
+        color: zone.type === "heat" ? color : color,
         fillColor: color,
         fillOpacity,
-        weight: 2,
+        weight: 0,
+        smoothFactor: 1.5,
       }).addTo(map);
 
       const tooltipContent = zone.type === "heat"
-        ? `<strong>${zone.name}</strong><br/>Surface Temp: ${zone.temp}°C<br/>LST derived from Band 10`
-        : `<strong>${zone.name}</strong><br/>Temp: ${zone.temp}°C<br/>NDVI: ${zone.ndvi?.toFixed(2)}<br/>Vegetation Health: ${(zone.ndvi ?? 0) > 0.7 ? "Dense" : "Moderate"}`;
+        ? `<div style="font-family:Inter,sans-serif"><strong>${zone.name}</strong><br/>Surface Temp: <b style="color:${color}">${zone.temp}°C</b><br/><span style="color:#888">LST from Landsat Band 10</span></div>`
+        : `<div style="font-family:Inter,sans-serif"><strong>${zone.name}</strong><br/>Temp: ${zone.temp}°C<br/>NDVI: <b style="color:${color}">${zone.ndvi?.toFixed(2)}</b><br/><span style="color:#888">${(zone.ndvi ?? 0) > 0.7 ? "Dense canopy" : "Moderate cover"}</span></div>`;
 
-      circle.bindPopup(tooltipContent);
+      polygon.bindPopup(tooltipContent);
+      polygon.bindTooltip(zone.name, { sticky: true, className: "heat-tooltip" });
     });
 
     mapInstance.current = map;
@@ -230,33 +248,19 @@ const SatelliteMapSection = ({ cityKey, cityName }: SatelliteMapSectionProps) =>
     <section ref={ref} className="py-24 md:py-32 relative" id="satellite-map">
       <div className="container mx-auto px-6">
         <div className="mb-12">
-          <span
-            className="text-xs font-body tracking-widest uppercase text-heat-warm mb-4 block animate-slide-in-left"
-            style={{ opacity: inView ? undefined : 0 }}
-          >
+          <span className="text-xs font-body tracking-widest uppercase text-heat-warm mb-4 block animate-slide-in-left" style={{ opacity: inView ? undefined : 0 }}>
             Landsat 8 Satellite Analysis — {cityName}
           </span>
-          <h2
-            className="text-3xl md:text-5xl font-display font-bold text-foreground mb-4 animate-slide-in-left"
-            style={{ animationDelay: "0.15s", opacity: inView ? undefined : 0 }}
-          >
+          <h2 className="text-3xl md:text-5xl font-display font-bold text-foreground mb-4 animate-slide-in-left" style={{ animationDelay: "0.15s", opacity: inView ? undefined : 0 }}>
             Real-Time <span className="text-gradient-heat">Satellite Map</span>
           </h2>
-          <p
-            className="text-muted-foreground font-body leading-relaxed max-w-2xl animate-slide-in-left"
-            style={{ animationDelay: "0.3s", opacity: inView ? undefined : 0 }}
-          >
-            Interactive map powered by Landsat 8 OLI/TIRS data showing urban heat islands and
-            vegetation zones. Surface temperature derived using thermal Band 10 with NDVI from
-            NIR (Band 5) and Red (Band 4).
+          <p className="text-muted-foreground font-body leading-relaxed max-w-2xl animate-slide-in-left" style={{ animationDelay: "0.3s", opacity: inView ? undefined : 0 }}>
+            Interactive map powered by Landsat 8 OLI/TIRS data. Heat patches show urban heat islands derived from thermal Band 10 surface temperature. Green patches show NDVI vegetation density.
           </p>
         </div>
 
         {/* Satellite metadata bar */}
-        <div
-          className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6 animate-slide-in-left"
-          style={{ animationDelay: "0.4s", opacity: inView ? undefined : 0 }}
-        >
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6 animate-slide-in-left" style={{ animationDelay: "0.4s", opacity: inView ? undefined : 0 }}>
           {[
             { label: "Scene ID", value: sat.sceneId.split("_").slice(0, 3).join("_") },
             { label: "Acquired", value: sat.acquisitionDate },
@@ -273,10 +277,7 @@ const SatelliteMapSection = ({ cityKey, cityName }: SatelliteMapSectionProps) =>
         </div>
 
         {/* Layer toggle */}
-        <div
-          className="flex gap-2 mb-4 animate-slide-in-left"
-          style={{ animationDelay: "0.5s", opacity: inView ? undefined : 0 }}
-        >
+        <div className="flex gap-2 mb-4 animate-slide-in-left" style={{ animationDelay: "0.5s", opacity: inView ? undefined : 0 }}>
           {(["both", "heat", "vegetation"] as const).map((layer) => (
             <button
               key={layer}
@@ -293,29 +294,32 @@ const SatelliteMapSection = ({ cityKey, cityName }: SatelliteMapSectionProps) =>
         </div>
 
         {/* Map */}
-        <div
-          className="relative rounded-2xl overflow-hidden border border-border/50 animate-scale-reveal"
-          style={{ animationDelay: "0.5s", opacity: inView ? undefined : 0 }}
-        >
+        <div className="relative rounded-2xl overflow-hidden border border-border/50 animate-scale-reveal" style={{ animationDelay: "0.5s", opacity: inView ? undefined : 0 }}>
           <div ref={mapRef} className="w-full h-[500px] md:h-[600px]" />
 
+          {/* URBAN HEAT title overlay */}
+          <div className="absolute top-4 left-4 z-[1000]">
+            <h3 className="text-2xl md:text-3xl font-display font-bold text-heat-hot/80 leading-none">URBAN<br/>HEAT</h3>
+          </div>
+
           {/* Legend overlay */}
-          <div className="absolute bottom-4 left-4 glass-card p-4 rounded-xl z-[1000] max-w-[200px]">
+          <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm p-4 rounded-xl z-[1000] max-w-[200px] shadow-lg border border-border/30">
             <p className="text-xs font-body text-foreground font-semibold mb-2">Surface Temperature</p>
             <div className="flex flex-col gap-1">
               {[
-                { color: "#dc2626", label: "≥45°C (Extreme)" },
-                { color: "#ef4444", label: "42-45°C (High)" },
-                { color: "#f97316", label: "39-42°C (Warm)" },
-                { color: "#f59e0b", label: "36-39°C (Moderate)" },
+                { color: "#dc2626", label: "≥47°C (Extreme)" },
+                { color: "#ef4444", label: "44-47°C (High)" },
+                { color: "#f87171", label: "41-44°C (Warm)" },
+                { color: "#fca5a5", label: "38-41°C (Moderate)" },
+                { color: "#fecaca", label: "<38°C (Low)" },
               ].map((item) => (
                 <div key={item.label} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
+                  <div className="w-4 h-3 rounded-sm" style={{ backgroundColor: item.color }} />
                   <span className="text-[10px] text-muted-foreground">{item.label}</span>
                 </div>
               ))}
             </div>
-            <p className="text-xs font-body text-foreground font-semibold mt-3 mb-2">NDVI (Vegetation)</p>
+            <p className="text-xs font-body text-foreground font-semibold mt-3 mb-2">Vegetation (NDVI)</p>
             <div className="flex flex-col gap-1">
               {[
                 { color: "#15803d", label: "≥0.8 (Dense)" },
@@ -324,7 +328,7 @@ const SatelliteMapSection = ({ cityKey, cityName }: SatelliteMapSectionProps) =>
                 { color: "#86efac", label: "<0.6 (Sparse)" },
               ].map((item) => (
                 <div key={item.label} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
+                  <div className="w-4 h-3 rounded-sm" style={{ backgroundColor: item.color }} />
                   <span className="text-[10px] text-muted-foreground">{item.label}</span>
                 </div>
               ))}
@@ -332,40 +336,28 @@ const SatelliteMapSection = ({ cityKey, cityName }: SatelliteMapSectionProps) =>
           </div>
 
           {/* Thermal formula overlay */}
-          <div className="absolute top-4 left-4 glass-card px-3 py-2 rounded-lg z-[1000]">
+          <div className="absolute top-4 right-14 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-lg z-[1000] shadow-sm border border-border/30">
             <span className="text-[10px] text-muted-foreground block">LST Formula (Band 10)</span>
-            <span className="text-xs font-mono text-foreground">
-              T = {sat.tempMultiplier} × DN + {sat.tempAdder} K
-            </span>
-            <span className="text-[10px] text-muted-foreground block mt-1">
-              K₁ = {sat.thermalConstants.k1} | K₂ = {sat.thermalConstants.k2}
-            </span>
+            <span className="text-xs font-mono text-foreground">T = {sat.tempMultiplier} × DN + {sat.tempAdder} K</span>
           </div>
         </div>
 
         {/* Zone summary cards */}
-        <div
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-6 animate-slide-in-left"
-          style={{ animationDelay: "0.65s", opacity: inView ? undefined : 0 }}
-        >
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-6 animate-slide-in-left" style={{ animationDelay: "0.65s", opacity: inView ? undefined : 0 }}>
           {config.zones
             .filter((z) => activeLayer === "both" || z.type === activeLayer)
             .map((zone) => (
               <div key={zone.name} className="glass-card p-3 rounded-xl flex items-center gap-3">
                 <div
-                  className="w-3 h-3 rounded-full flex-shrink-0"
+                  className="w-4 h-3 rounded-sm flex-shrink-0"
                   style={{
-                    backgroundColor:
-                      zone.type === "heat"
-                        ? getTempColor(zone.temp)
-                        : getVegColor(zone.ndvi ?? 0.5),
+                    backgroundColor: zone.type === "heat" ? getHeatColor(zone.temp) : getVegColor(zone.ndvi ?? 0.5),
                   }}
                 />
                 <div>
                   <span className="text-sm text-foreground font-body block">{zone.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {zone.temp}°C
-                    {zone.ndvi != null && ` · NDVI ${zone.ndvi.toFixed(2)}`}
+                    {zone.temp}°C{zone.ndvi != null && ` · NDVI ${zone.ndvi.toFixed(2)}`}
                   </span>
                 </div>
               </div>

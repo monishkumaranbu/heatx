@@ -1,4 +1,3 @@
-import heroImage from "@/assets/hero-urban-heat.jpg";
 import { Thermometer, Leaf } from "lucide-react";
 
 interface HeroSectionProps {
@@ -8,11 +7,8 @@ interface HeroSectionProps {
 const HeroSection = ({ cityName }: HeroSectionProps) => {
   return (
     <section className="relative min-h-screen flex items-center overflow-hidden">
-      <div className="absolute inset-0">
-        <img src={heroImage} alt="Urban heat island contrasted with green vegetation" width={1920} height={1080} className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-background/60" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
-      </div>
+      {/* Animated bg shows through — just overlay gradient for text readability */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/20 to-background/80" />
 
       <div className="absolute top-20 left-10 w-32 h-32 rounded-full bg-heat-hot/10 animate-float blur-3xl" />
       <div className="absolute top-40 right-20 w-40 h-40 rounded-full bg-heat-warm/10 animate-float blur-3xl" style={{ animationDelay: "2s" }} />

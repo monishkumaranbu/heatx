@@ -1,3 +1,4 @@
+import AnimatedBackground from "@/components/AnimatedBackground";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import StatsSection from "@/components/StatsSection";
@@ -13,7 +14,8 @@ const Index = () => {
   const { selectedCity, setSelectedCity, data, cities } = useCityData();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-transparent relative">
+      <AnimatedBackground />
       <Navbar />
       <HeroSection cityName={data.name} />
       <div className="py-8 sticky top-16 z-40 bg-background/90 backdrop-blur-md border-b border-border/40">
